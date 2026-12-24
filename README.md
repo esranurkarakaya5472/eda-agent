@@ -1,18 +1,71 @@
 # EDA Agent
-**Otonom Veri Bilimi ve EDA (Keşifçi Veri Analizi) Hattı**
 
-EDA Agent, ham veri setlerini aksiyon alınabilir içgörülere dönüştüren otonom bir araçtır. Veri profilleme, temizleme, görselleştirme ve yapay zeka destekli analiz süreçlerini otomatikleştirir.
+CSV dosyalarını tek akışta inceleyen veri analizi asistanı. Veriyi profiller, kural tabanlı kararlarla temizler, etkileşimli bir panel hazırlar ve Gemini ile Türkçe yönetici özeti yazar.
 
-###  Temel Yetenekler
-* **Otonom Profilleme ve Temizleme:** Aykırı değerleri, eksik verileri otomatik tespit eder ve temizler.
-* **Akıllı Gösterge Paneli:** Plotly ile 9+ interaktif, dark-mode grafik.
-* **Yapay Zeka Entegrasyonu:** Google Gemini destekli yönetici özetleri ve "verinle sohbet et" özelliği.
-* **Üretim Standartlarında:** 67 birim testi (unit test) ile doğrulanmış, sağlam ve ölçeklenebilir altyapı.
+> Projenin temelini eğitmenim attı, ben genişlettim.
 
-###  Teknik Yığın (Tech Stack)
-Python | Streamlit | Google Gemini 2.5 | Plotly | Pandas | Pytest
+## Nasıl çalışır
 
-###  Hızlı Başlangıç
-1. Bağımlılıkları yükleyin: `pip install -r requirements.txt`
-2. `.env` dosyanızı oluşturup `GOOGLE_API_KEY` anahtarınızı ekleyin.
-3. Uygulamayı çalıştırın: `streamlit run app.py`
+```
+CSV → Yükleme → Profil → Karar planı → Rapor → Temizleme → Panel
+                   │
+                   └→ Gemini özeti ve sohbet (isteğe bağlı)
+```
+
+- **Hesabı Pandas yapar, yorumu model yazar.** Gemini'ye ham satırlar değil, hesaplanan profil gönderilir.
+- **Anahtar zorunlu değildir.** `GEMINI_API_KEY` yoksa akış, yapay zeka özeti olmadan tamamlanır.
+
+### Temizleme kuralları
+
+| Durum | İşlem |
+|---|---|
+| Sayısal eksik, dağılım çarpık (\|skew\| ≥ 2) | Medyan ile doldurma |
+| Sayısal eksik, dağılım dengeli | Ortalama ile doldurma |
+| Kategorik eksik | `Bilinmiyor` etiketi |
+| Aykırı değer | IQR sınırına çekme (hedef sütun hariç) |
+| Neredeyse sabit sütun | Sütunu çıkarma |
+
+## Kurulum
+
+Python 3.10 veya üzeri gerekir.
+
+```bash
+git clone https://github.com/esranurkarakaya5472/eda-agent.git
+cd eda-agent
+pip install -r requirements.txt
+cp .env.example .env   # isteğe bağlı: GEMINI_API_KEY değerini girin
+```
+
+## Kullanım
+
+```bash
+streamlit run app.py                         # web arayüzü
+python main.py data/sample_customers.csv     # tek dosya
+python main.py --watch                       # incoming/ klasörünü izler
+```
+
+Raporlar `reports/`, temizlenmiş veri `processed/` klasörüne yazılır.
+
+## Testler
+
+```bash
+python -m pytest
+```
+
+Birim testleri yükleyiciyi, profil çıkarıcıyı ve temizleyiciyi; entegrasyon testleri bu adımların birlikte çalışmasını kapsar.
+
+## Proje yapısı
+
+```
+├── app.py              # Streamlit arayüzü
+├── main.py             # Komut satırı ve klasör izleme
+├── agent.py            # Akış ve karar planı
+├── generate_sample.py  # Örnek veri üretimi
+├── tools/              # loader, profiler, cleaner, llm, reporter, dashboard
+├── tests/              # Birim ve entegrasyon testleri
+└── data/               # Örnek veri setleri
+```
+
+## Teknolojiler
+
+Python · Pandas · NumPy · Plotly · Streamlit · Google Gemini · Pytest

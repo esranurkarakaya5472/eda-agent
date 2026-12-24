@@ -14,6 +14,7 @@ try:
     import plotly.express as px
     import plotly.graph_objects as go
     from plotly.subplots import make_subplots
+    from plotly.offline import get_plotlyjs_version
     from jinja2 import Template
     HAS_DASHBOARD_DEPS = True
 except ImportError:
@@ -76,7 +77,7 @@ HTML_TEMPLATE = """
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>EDA Agent — {{ filename }}</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    <script src="https://cdn.plot.ly/plotly-{{ plotlyjs_version }}.min.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
@@ -377,9 +378,10 @@ class DashboardGenerator:
         def _html(fig) -> str | None:
             return fig.to_html(full_html=False, include_plotlyjs=False) if fig else None
 
-        template = Template(HTML_TEMPLATE)
+        template = Template(HTML_TEMPLATE, autoescape=False)
         final_html = template.render(
             filename=file_path.name,
+            plotlyjs_version=get_plotlyjs_version(),
             ctx=ctx,
             llm_summary_html=_md_to_html(llm_summary) if llm_summary else "",
             logs=cleaning_logs or [],
